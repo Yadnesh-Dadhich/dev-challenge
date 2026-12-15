@@ -1,1 +1,4 @@
 challenge_resources
+vendor
+.phpunit.cache
+web/dist
