@@ -1,0 +1,45 @@
+# Starting point. Extend as needed; the application code is yours to write.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER:-sync}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sync}
+      POSTGRES_DB: ${DB_NAME:-sync}
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sync}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER:-sync}
+      DB_PASSWORD: ${DB_PASSWORD:-sync}
+      DB_NAME: ${DB_NAME:-sync}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["php", "-d", "memory_limit=128M", "-S", "0.0.0.0:8080", "-t", "public"]
+
+  web:
+    image: node:22
+    working_dir: /app/web
+    volumes:
+      - ./:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host"
+
+volumes:
+  dbdata:
